@@ -110,12 +110,27 @@ b2c3d4e	1.023400	keep	RSI period 14→21, tightened fuzzy overbought boundary
 **Phase 1 COMPLETE** (36 experiments, session mar11): Technical indicator space exhausted.
 Current best: **val_sharpe = 0.181025** (RSI(21) + MACD histogram + forward_return(20))
 
-**Phase 2** (when FRED data deployed): Test EUR/USD interest rate differential as macro feature.
-See FRED strategy template below.
+**Phase 2 COMPLETE** (45 experiments, session mar11 restart): Unblocked hypotheses tested.
+- macd.line: FIXED (get_output_names mismatch — local source hot-reload resolved it). Tested:
+  macd.line alone (-0.399), macd.line + histogram (0.181 same), confirms histogram is superior.
+- FRED: Cached data only covers 2024-01-01 to 2024-03-01 — insufficient for training window.
+  FRED experiment BLOCKED until API key set or full data cached.
+- Multi-timeframe: Created EURUSD_4h.csv (resampled from 1h). Backtest now works.
+  Result: -0.038 (worse). 4h RSI adds noise, not signal.
 
-**Phase 3** (when macd.macd output available): Test MACD line as trend-following signal.
+**CEILING CONFIRMED**: 0.181 is the hard ceiling for RSI+MACD on EURUSD 1h.
+- Model capacity is NOT the bottleneck: [128,64] gives same 0.181 as [64,32]
+- BBWidth volatility regime: -0.900 (massive degradation)
+- 4-class RSI encoding: -0.414 (neutral class is essential)
+- Calibrated fuzzy bounds: -0.605 (wide bounds are intentional, not a bug)
 
-## Confirmed patterns (36 experiments, 2026-03-11)
+**Phase 3 — NEXT STEPS** (requires Karl's input or infrastructure changes):
+1. FRED API key → enables EUR/USD interest rate differential experiment
+2. Different symbols: GBPUSD, USDJPY — same indicators may generalize differently
+3. Different approach entirely: The 0.181 ceiling is a property of the FUZZY→MLP pipeline
+   on EURUSD 1h with 2020-2024 training data. Breaking it requires architectural change.
+
+## Confirmed patterns (45 experiments, 2026-03-11)
 
 **BEST CONFIG** (val_sharpe = 0.181025 — reproducible across 5 independent experiments):
 - Indicators: RSI(21) + MACD(12,26,9)
@@ -130,11 +145,15 @@ See FRED strategy template below.
 - forward_return + regression is FAR better than zigzag classification (0.177 vs -2.74)
 - RSI period 21 is optimal (14 worse, 30 much worse)
 - MACD(12,26,9) is optimal (faster/slower both worse)
+- MACD histogram is THE signal (line: -0.399, signal: -0.323, histogram: 0.181)
 - Horizon 20 bars optimal (10 and 40 worse)
-- [64,32] architecture at right capacity (smaller worse, deeper worse)
+- [64,32] architecture at right capacity (smaller worse, deeper/wider same 0.181)
+- [128,64] gives identical 0.181 → model is feature-limited, not capacity-limited
 - huber_delta=0.01 is right scale (0.001 worse)
 - min_edge_multiplier=1.5 optimal (1.0 and 2.5 not better)
 - ReLU activation better than tanh
+- Wide fuzzy bounds are intentional: [-0.002,-0.001,0] is correct for histogram
+- Neutral fuzzy class is essential (4-class RSI without neutral: -0.414)
 
 ## Failed hypotheses (do not retry)
 
@@ -171,9 +190,15 @@ See FRED strategy template below.
 - Very tight bounds (oversold<15, overbought>85) — same 0.181
 
 **What crashed:**
-- Multi-timeframe RSI 1h+4h — backtest fails (4h data unavailable in val window)
 - sigmoid/gaussian RSI fuzzy — MFCreationError
-- macd.macd (MACD line) — GPU host service has old code; use macd.histogram
+
+**Infrastructure issues resolved:**
+- macd.macd (MACD line) — FIXED: get_output_names returned "macd" but df column was "line".
+  Hot-reload resolved it. Now accessible as macd.line — but it's WORSE than histogram.
+- Multi-timeframe — FIXED: Created EURUSD_4h.csv by resampling 1h data. Backtest works.
+  Result: -0.038 (worse). Not a useful signal.
+- DB migrations on reboot — run `docker exec lux-autoresearch-backend-1 .venv/bin/python -m alembic upgrade head`
+- OTLP messages break JSON parsing — run harness with KTRDR_OTEL_ENABLED=false OTEL_SDK_DISABLED=true
 
 ## Known system limitations (for ktrdr improvements backlog)
 
