@@ -1,14 +1,15 @@
 # =============================================================================
-# autoresearch — experiment 2
+# autoresearch — experiment 24 (revised)
 #
-# Hypothesis: RSI(14) captures noise at 1h. RSI(21) smoother — identifies
-# more reliable extremes. Tightened fuzzy boundaries = more selective signals.
-# Keeping forward_return + regression from exp1.
+# Hypothesis: The MACD signal line (9-period EMA of MACD line) as a trend
+# direction indicator, alongside RSI momentum. Signal line crosses zero =
+# sustained trend (smoother, less noise than histogram). MACD.signal is
+# available in current prod — histogram replaced.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp2 — RSI(21) with tighter fuzzy bounds
+description: Autoresearch exp24 — MACD signal line (trend) replaces histogram
 
 scope: universal
 
@@ -47,22 +48,22 @@ fuzzy_sets:
       type: triangular
       parameters: [65, 80, 100]
 
-  macd_signal:
-    indicator: macd.histogram
-    negative:
+  macd_trend:
+    indicator: macd.signal
+    bearish:
       type: triangular
-      parameters: [-0.002, -0.001, 0]
+      parameters: [-0.003, -0.0015, 0]
     neutral:
       type: triangular
-      parameters: [-0.0005, 0, 0.0005]
-    positive:
+      parameters: [-0.001, 0, 0.001]
+    bullish:
       type: triangular
-      parameters: [0, 0.001, 0.002]
+      parameters: [0, 0.0015, 0.003]
 
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
-  - fuzzy_set: macd_signal
+  - fuzzy_set: macd_trend
     timeframes: all
 
 model:
