@@ -1,16 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 28
+# autoresearch — experiment 29
 #
-# Hypothesis: position_awareness=true adds one extra input (current position:
-# -1/0/+1) that lets the model learn ENTRY vs EXIT behaviors separately.
-# The model currently can't differentiate "should I enter long?" from
-# "should I hold my long?". Also testing 3-layer [128,64,32] for extra capacity
-# to learn position-conditional strategies.
+# Hypothesis: SuperTrend direction provides binary regime context (+1 uptrend,
+# -1 downtrend). Combined with RSI and MACD histogram, the model can learn
+# REGIME-CONDITIONAL strategies: in uptrend, buy RSI pullbacks; in downtrend,
+# sell RSI bounces. This is the key insight for 2024 trending EURUSD.
+# The direction signal separates buy-side from sell-side setups cleanly.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp28 — position_awareness + 3-layer 128-64-32
+description: Autoresearch exp29 — SuperTrend regime + RSI(21) + MACD histogram
 
 scope: universal
 
@@ -35,6 +35,11 @@ indicators:
     slow_period: 26
     signal_period: 9
     source: close
+
+  st:
+    type: SuperTrend
+    period: 10
+    multiplier: 3.0
 
 fuzzy_sets:
   rsi_momentum:
@@ -61,16 +66,27 @@ fuzzy_sets:
       type: triangular
       parameters: [0, 0.001, 0.002]
 
+  trend_regime:
+    indicator: st.direction
+    downtrend:
+      type: triangular
+      parameters: [-1.5, -1.0, 0]
+    uptrend:
+      type: triangular
+      parameters: [0, 1.0, 1.5]
+
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
   - fuzzy_set: macd_signal
     timeframes: all
+  - fuzzy_set: trend_regime
+    timeframes: all
 
 model:
   type: mlp
   architecture:
-    hidden_layers: [128, 64, 32]
+    hidden_layers: [64, 32]
     activation: relu
     dropout: 0.2
 
@@ -79,7 +95,7 @@ decisions:
   cost_model:
     round_trip_cost: 0.0002
     min_edge_multiplier: 1.5
-  position_awareness: true
+  position_awareness: false
 
 training:
   labels:
@@ -87,6 +103,6 @@ training:
     horizon: 20
   loss: huber
   huber_delta: 0.01
-  epochs: 80
+  epochs: 60
   batch_size: 64
   learning_rate: 0.001
