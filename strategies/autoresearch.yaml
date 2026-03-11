@@ -1,14 +1,15 @@
 # =============================================================================
-# autoresearch — experiment 2
+# autoresearch — experiment 22
 #
-# Hypothesis: RSI(14) captures noise at 1h. RSI(21) smoother — identifies
-# more reliable extremes. Tightened fuzzy boundaries = more selective signals.
-# Keeping forward_return + regression from exp1.
+# Hypothesis: without min_signal_separation, model may be trading too
+# frequently, losing to costs on marginal signals. Force 4-bar minimum
+# between trades to let signals develop and reduce whipsawing.
+# Base: best known config (RSI(21) + MACD, forward_return 20, regression).
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp2 — RSI(21) with tighter fuzzy bounds
+description: Autoresearch exp22 — add min_signal_separation=4 filter
 
 scope: universal
 
@@ -78,6 +79,8 @@ decisions:
     round_trip_cost: 0.0002
     min_edge_multiplier: 1.5
   position_awareness: false
+  filters:
+    min_signal_separation: 4
 
 training:
   labels:
