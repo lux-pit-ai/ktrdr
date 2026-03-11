@@ -1,15 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 34
+# autoresearch — experiment 35
 #
-# Hypothesis: All fuzzy set inputs are bounded [0,1] (membership values).
-# Tanh activation (-1 to +1) is naturally symmetric around zero for bounded
-# inputs vs ReLU which has no upper bound and asymmetric treatment of positive
-# vs negative activations. Testing if tanh produces better generalization.
+# Hypothesis: MACD(12,26,9) captures short-term momentum (< 1 day). A MUCH
+# slower MACD(48,104,36) approximates a weekly trend oscillator on 1h bars
+# (48 bars ≈ 2 days, 104 bars ≈ 5 days, 36 bars ≈ 1.5 days signal).
+# This captures multi-day momentum cycles vs the current intraday MACD.
+# 2024 EURUSD had WEEKLY-scale trends driven by macro events.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp34 — tanh activation (vs relu)
+description: Autoresearch exp35 — RSI(21) + slow MACD(48,104,36) weekly scale
 
 scope: universal
 
@@ -20,7 +21,7 @@ training_data:
   timeframes:
     mode: single
     timeframe: "1h"
-  history_required: 200
+  history_required: 300
 
 indicators:
   rsi_21:
@@ -28,11 +29,11 @@ indicators:
     period: 21
     source: close
 
-  macd:
+  macd_weekly:
     type: MACD
-    fast_period: 12
-    slow_period: 26
-    signal_period: 9
+    fast_period: 48
+    slow_period: 104
+    signal_period: 36
     source: close
 
 fuzzy_sets:
@@ -48,29 +49,29 @@ fuzzy_sets:
       type: triangular
       parameters: [65, 80, 100]
 
-  macd_signal:
-    indicator: macd.histogram
+  macd_weekly_signal:
+    indicator: macd_weekly.histogram
     negative:
       type: triangular
-      parameters: [-0.002, -0.001, 0]
+      parameters: [-0.005, -0.002, 0]
     neutral:
       type: triangular
-      parameters: [-0.0005, 0, 0.0005]
+      parameters: [-0.001, 0, 0.001]
     positive:
       type: triangular
-      parameters: [0, 0.001, 0.002]
+      parameters: [0, 0.002, 0.005]
 
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
-  - fuzzy_set: macd_signal
+  - fuzzy_set: macd_weekly_signal
     timeframes: all
 
 model:
   type: mlp
   architecture:
     hidden_layers: [64, 32]
-    activation: tanh
+    activation: relu
     dropout: 0.2
 
 decisions:
