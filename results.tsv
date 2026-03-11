@@ -43,3 +43,4 @@ ff515369	-0.399447	discard	MACD line replacing histogram — much worse, histogr
 da4e1430	-0.900836	discard	BollingerBandWidth volatility regime — major degradation (-0.900)
 9a23a4d5	-0.414632	discard	4-class RSI without neutral — worse (-0.414), neutral class needed
 a22780ef	-0.038504	discard	Multi-timeframe 1h+4h RSI trend — worse (-0.038), timeframe misalignment
+4a407b95	0.155582	discard	Architecture [64,64] equal-width — worse (0.156), [64,32] pyramid is better
