@@ -1,16 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 29
+# autoresearch — experiment 30
 #
-# Hypothesis: SuperTrend direction provides binary regime context (+1 uptrend,
-# -1 downtrend). Combined with RSI and MACD histogram, the model can learn
-# REGIME-CONDITIONAL strategies: in uptrend, buy RSI pullbacks; in downtrend,
-# sell RSI bounces. This is the key insight for 2024 trending EURUSD.
-# The direction signal separates buy-side from sell-side setups cleanly.
+# Hypothesis: DistanceFromMA(20) measures how far price has stretched from its
+# moving average — a pure mean-reversion distance indicator not captured by RSI.
+# RSI measures rate-of-change momentum; DfMA measures absolute price extension.
+# They're complementary. Combined: RSI(oversold) + DfMA(stretched below MA) +
+# MACD(turning positive) = high-confidence reversal setup.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp29 — SuperTrend regime + RSI(21) + MACD histogram
+description: Autoresearch exp30 — RSI(21) + MACD histogram + DistanceFromMA(20)
 
 scope: universal
 
@@ -36,10 +36,10 @@ indicators:
     signal_period: 9
     source: close
 
-  st:
-    type: SuperTrend
-    period: 10
-    multiplier: 3.0
+  dfma:
+    type: DistanceFromMA
+    period: 20
+    source: close
 
 fuzzy_sets:
   rsi_momentum:
@@ -66,21 +66,24 @@ fuzzy_sets:
       type: triangular
       parameters: [0, 0.001, 0.002]
 
-  trend_regime:
-    indicator: st.direction
-    downtrend:
+  price_stretch:
+    indicator: dfma
+    below_ma:
       type: triangular
-      parameters: [-1.5, -1.0, 0]
-    uptrend:
+      parameters: [-0.006, -0.003, 0]
+    near_ma:
       type: triangular
-      parameters: [0, 1.0, 1.5]
+      parameters: [-0.001, 0, 0.001]
+    above_ma:
+      type: triangular
+      parameters: [0, 0.003, 0.006]
 
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
   - fuzzy_set: macd_signal
     timeframes: all
-  - fuzzy_set: trend_regime
+  - fuzzy_set: price_stretch
     timeframes: all
 
 model:
