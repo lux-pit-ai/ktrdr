@@ -1,16 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 31
+# autoresearch — experiment 32
 #
-# Hypothesis: min_edge_multiplier=1.5 may be filtering out small but real edges.
-# The model predicts a continuous forward return — edges just above cost_model
-# threshold are discarded. Reducing to 1.0 (trade when edge >= cost) might
-# capture these marginal edges. Tests whether there's signal at lower thresholds
-# that 1.5x filter blocks.
+# Hypothesis: RVI (Relative Vigor Index) measures the conviction of price moves
+# — whether prices close near highs (bullish vigor) or near lows (bearish vigor).
+# This is fundamentally different from RSI (price change momentum) and MACD
+# (EMA crossover). High RVI + RSI oversold + MACD turning positive = strong
+# reversal with volume conviction. Adding RVI as 3rd feature to the best config.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp31 — min_edge_multiplier 1.5→1.0 (lower trade threshold)
+description: Autoresearch exp32 — RSI(21) + MACD histogram + RVI(14)
 
 scope: universal
 
@@ -35,6 +35,10 @@ indicators:
     slow_period: 26
     signal_period: 9
     source: close
+
+  rvi_14:
+    type: RVI
+    period: 14
 
 fuzzy_sets:
   rsi_momentum:
@@ -61,10 +65,24 @@ fuzzy_sets:
       type: triangular
       parameters: [0, 0.001, 0.002]
 
+  price_vigor:
+    indicator: rvi_14.rvi
+    low_vigor:
+      type: triangular
+      parameters: [-0.3, -0.1, 0]
+    neutral_vigor:
+      type: triangular
+      parameters: [-0.05, 0, 0.05]
+    high_vigor:
+      type: triangular
+      parameters: [0, 0.1, 0.3]
+
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
   - fuzzy_set: macd_signal
+    timeframes: all
+  - fuzzy_set: price_vigor
     timeframes: all
 
 model:
@@ -78,7 +96,7 @@ decisions:
   output_format: regression
   cost_model:
     round_trip_cost: 0.0002
-    min_edge_multiplier: 1.0
+    min_edge_multiplier: 1.5
   position_awareness: false
 
 training:
