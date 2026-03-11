@@ -39,3 +39,4 @@ ee1a9152	-0.070473	discard	slow MACD(48,104,36) weekly scale — worse than stan
 f4155525	0.181025	discard	extreme tight RSI bounds — same 0.181, ceiling confirmed in feature space
 7415ec29	0.165290	discard	no dropout (0.0) — worse, dropout=0.2 confirmed necessary
 ff515369	-0.399447	discard	MACD line replacing histogram — much worse, histogram better
+2e50083e	0.181025	discard	RSI + MACD line + histogram combined — same 0.181, line adds no info
