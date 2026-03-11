@@ -30,3 +30,4 @@ a28e87de	0.165290	discard	Aroon.up replaces MACD — worse, MACD confirmed best 
 exp27_commit	0.165290	discard	MFI(14) replaces RSI(21) — volume momentum weaker than RSI
 36e990f0	0.155582	discard	position_awareness + 3-layer 128-64-32 — worse, adds complexity not signal
 7257b859	0.165290	discard	SuperTrend regime + RSI + MACD — regime signal adds no value
+daa6021a	-0.429465	discard	DistanceFromMA(20) added — redundant with RSI, much worse

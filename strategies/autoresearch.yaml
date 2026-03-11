@@ -1,16 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 30
+# autoresearch — experiment 31
 #
-# Hypothesis: DistanceFromMA(20) measures how far price has stretched from its
-# moving average — a pure mean-reversion distance indicator not captured by RSI.
-# RSI measures rate-of-change momentum; DfMA measures absolute price extension.
-# They're complementary. Combined: RSI(oversold) + DfMA(stretched below MA) +
-# MACD(turning positive) = high-confidence reversal setup.
+# Hypothesis: min_edge_multiplier=1.5 may be filtering out small but real edges.
+# The model predicts a continuous forward return — edges just above cost_model
+# threshold are discarded. Reducing to 1.0 (trade when edge >= cost) might
+# capture these marginal edges. Tests whether there's signal at lower thresholds
+# that 1.5x filter blocks.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp30 — RSI(21) + MACD histogram + DistanceFromMA(20)
+description: Autoresearch exp31 — min_edge_multiplier 1.5→1.0 (lower trade threshold)
 
 scope: universal
 
@@ -34,11 +34,6 @@ indicators:
     fast_period: 12
     slow_period: 26
     signal_period: 9
-    source: close
-
-  dfma:
-    type: DistanceFromMA
-    period: 20
     source: close
 
 fuzzy_sets:
@@ -66,24 +61,10 @@ fuzzy_sets:
       type: triangular
       parameters: [0, 0.001, 0.002]
 
-  price_stretch:
-    indicator: dfma
-    below_ma:
-      type: triangular
-      parameters: [-0.006, -0.003, 0]
-    near_ma:
-      type: triangular
-      parameters: [-0.001, 0, 0.001]
-    above_ma:
-      type: triangular
-      parameters: [0, 0.003, 0.006]
-
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
   - fuzzy_set: macd_signal
-    timeframes: all
-  - fuzzy_set: price_stretch
     timeframes: all
 
 model:
@@ -97,7 +78,7 @@ decisions:
   output_format: regression
   cost_model:
     round_trip_cost: 0.0002
-    min_edge_multiplier: 1.5
+    min_edge_multiplier: 1.0
   position_awareness: false
 
 training:
