@@ -40,3 +40,4 @@ f4155525	0.181025	discard	extreme tight RSI bounds — same 0.181, ceiling confi
 7415ec29	0.165290	discard	no dropout (0.0) — worse, dropout=0.2 confirmed necessary
 ff515369	-0.399447	discard	MACD line replacing histogram — much worse, histogram better
 2e50083e	0.181025	discard	RSI + MACD line + histogram combined — same 0.181, line adds no info
+da4e1430	-0.900836	discard	BollingerBandWidth volatility regime — major degradation (-0.900)
