@@ -1,15 +1,14 @@
 # =============================================================================
-# autoresearch — seed strategy
+# autoresearch — experiment 1
 #
-# This is the starting point for the ktrdr-autoresearch loop.
-# The agent modifies this file autonomously to improve val_sharpe.
-#
-# Baseline: RSI + MACD momentum on EURUSD 1h
+# Hypothesis: zigzag labels at 0.3% are too noisy for EURUSD 1h.
+# Forward return at 20-bar horizon gives cleaner targets.
+# Regression output naturally expresses uncertainty (near-zero = hold).
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch seed strategy — RSI + MACD momentum on EURUSD 1h
+description: Autoresearch exp1 — RSI + MACD regression with forward returns
 
 scope: universal
 
@@ -34,10 +33,6 @@ indicators:
     slow_period: 26
     signal_period: 9
     source: close
-
-  atr_14:
-    type: ATR
-    period: 14
 
 fuzzy_sets:
   rsi_momentum:
@@ -75,20 +70,21 @@ model:
   architecture:
     hidden_layers: [64, 32]
     activation: relu
-    dropout: 0.3
+    dropout: 0.2
 
 decisions:
-  output_format: classification
-  thresholds:
-    buy:  0.6
-    sell: 0.6
+  output_format: regression
+  cost_model:
+    round_trip_cost: 0.0002
+    min_edge_multiplier: 1.5
+  position_awareness: false
 
 training:
   labels:
-    source: zigzag
-    zigzag_threshold: 0.003
-  epochs: 50
+    source: forward_return
+    horizon: 20
+  loss: huber
+  huber_delta: 0.01
+  epochs: 60
   batch_size: 64
   learning_rate: 0.001
-  optimizer: adam
-  loss_function: cross_entropy
