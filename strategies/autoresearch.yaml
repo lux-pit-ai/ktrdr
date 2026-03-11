@@ -1,16 +1,15 @@
 # =============================================================================
-# autoresearch — experiment 33
+# autoresearch — experiment 34
 #
-# Hypothesis: Huber loss (delta=0.01) truncates the gradient for large returns,
-# making the model robust to outliers. But 2024 EURUSD had strong SUSTAINED
-# trends — large moves are the SIGNAL, not outliers. MSE loss penalizes large
-# prediction errors quadratically, training the model to better capture
-# directional moves. Testing if MSE outperforms Huber for trending regimes.
+# Hypothesis: All fuzzy set inputs are bounded [0,1] (membership values).
+# Tanh activation (-1 to +1) is naturally symmetric around zero for bounded
+# inputs vs ReLU which has no upper bound and asymmetric treatment of positive
+# vs negative activations. Testing if tanh produces better generalization.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp33 — MSE loss (vs Huber), best RSI+MACD config
+description: Autoresearch exp34 — tanh activation (vs relu)
 
 scope: universal
 
@@ -71,7 +70,7 @@ model:
   type: mlp
   architecture:
     hidden_layers: [64, 32]
-    activation: relu
+    activation: tanh
     dropout: 0.2
 
 decisions:
@@ -85,7 +84,8 @@ training:
   labels:
     source: forward_return
     horizon: 20
-  loss: mse
+  loss: huber
+  huber_delta: 0.01
   epochs: 60
   batch_size: 64
   learning_rate: 0.001

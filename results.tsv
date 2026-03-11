@@ -33,3 +33,4 @@ exp27_commit	0.165290	discard	MFI(14) replaces RSI(21) — volume momentum weake
 daa6021a	-0.429465	discard	DistanceFromMA(20) added — redundant with RSI, much worse
 b8b719f6	0.165290	discard	min_edge_multiplier 1.0 — more trades, worse results
 5ed2a39e	0.165290	discard	RVI(14) vigor — no improvement, technical ceiling confirmed at 32 experiments
+73ef86dc	0.181025	discard	MSE loss — identical to Huber, loss function irrelevant
