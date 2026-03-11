@@ -196,38 +196,133 @@ See FRED strategy template below.
 
 ## FRED strategy template (ready when M6 deployed)
 
+**YAML syntax** (researched from M6 code):
+- `context_data:` section declares FRED series
+- Spread auto-named: `yield_spread_{series1}_{series2}` = series1 - series2
+- Indicator references spread via `data_source: yield_spread_DGS2_IRLTLT01DEM156N`
+- Daily FRED data is forward-filled to hourly index
+
+**IMPORTANT — indicator period for FRED data on hourly bars:**
+Since FRED data is daily (forward-filled to 1h), RSI(14) would be 14 HOURS ≈ ~0.6 trading days.
+For meaningful macro RSI, use LONG periods:
+- RSI(120) ≈ 5 trading days (1 week)
+- RSI(480) ≈ 20 trading days (1 month)
+Or use the raw spread value in fuzzy sets directly (no indicator computation).
+
+**Hypothesis**: When US yields > German yields (spread positive, ~1.5% in 2024),
+USD has structural rate advantage → EURUSD under pressure. RSI oversold signals
+in this macro context = countertrend bounces, not reversals. Model learns to
+only buy with macro tailwind.
+
 ```yaml
-# Macro-enhanced autoresearch strategy
-# Requires FRED data integration (M6)
+# Macro-enhanced autoresearch — run when M6 deployed to prod
+# First experiment: add US-Germany rate differential to best RSI+MACD config
+
+name: autoresearch
+version: "3.0"
+description: Autoresearch FRED-exp1 — RSI(21) + MACD + US-Germany rate spread
+
+scope: universal
+
+training_data:
+  symbols:
+    mode: single
+    symbol: EURUSD
+  timeframes:
+    mode: single
+    timeframe: "1h"
+  history_required: 200
+
+context_data:
+  - provider: fred
+    series: [DGS2, IRLTLT01DEM156N]  # US 2yr yield, German 10yr yield
+    alignment: forward_fill
 
 indicators:
   rsi_21:
     type: RSI
     period: 21
     source: close
+
   macd:
     type: MACD
     fast_period: 12
     slow_period: 26
     signal_period: 9
-  # Macro: US-Germany rate differential
-  us_rate_spread:
-    type: RSI  # or another indicator
-    data_source: fred
-    # DGS2 - IRLTLT01DEM156N spread
 
-context_data:
-  fred:
-    series:
-      - id: DGS2
-        description: US 2-year Treasury yield
-      - id: IRLTLT01DEM156N
-        description: Germany long-term interest rate
-    spread:
-      name: us_eu_rate_spread
-      series_a: DGS2
-      series_b: IRLTLT01DEM156N
+  # Rate spread RSI — 480 periods ≈ 20 trading days (monthly momentum)
+  rate_spread_rsi:
+    type: RSI
+    period: 480
+    data_source: yield_spread_DGS2_IRLTLT01DEM156N
+
+fuzzy_sets:
+  rsi_momentum:
+    indicator: rsi_21
+    oversold:
+      type: triangular
+      parameters: [0, 20, 35]
+    neutral:
+      type: triangular
+      parameters: [30, 50, 70]
+    overbought:
+      type: triangular
+      parameters: [65, 80, 100]
+
+  macd_signal:
+    indicator: macd.histogram
+    negative:
+      type: triangular
+      parameters: [-0.002, -0.001, 0]
+    neutral:
+      type: triangular
+      parameters: [-0.0005, 0, 0.0005]
+    positive:
+      type: triangular
+      parameters: [0, 0.001, 0.002]
+
+  macro_regime:
+    indicator: rate_spread_rsi
+    # RSI of spread: >60 = spread widening (USD gaining) = bearish EURUSD macro
+    # RSI of spread: <40 = spread narrowing (EUR gaining) = bullish EURUSD macro
+    eur_favored:
+      type: triangular
+      parameters: [0, 20, 40]
+    neutral:
+      type: triangular
+      parameters: [30, 50, 70]
+    usd_favored:
+      type: triangular
+      parameters: [60, 80, 100]
+
+nn_inputs:
+  - fuzzy_set: rsi_momentum
+    timeframes: all
+  - fuzzy_set: macd_signal
+    timeframes: all
+  - fuzzy_set: macro_regime
+    timeframes: all
+
+model:
+  type: mlp
+  architecture:
+    hidden_layers: [64, 32]
+    activation: relu
+    dropout: 0.2
+
+decisions:
+  output_format: regression
+  cost_model:
+    round_trip_cost: 0.0002
+    min_edge_multiplier: 1.5
+
+training:
+  labels:
+    source: forward_return
+    horizon: 20
+  loss: huber
+  huber_delta: 0.01
+  epochs: 60
+  batch_size: 64
+  learning_rate: 0.001
 ```
-
-**Hypothesis**: When US yields rise vs German yields (positive spread), USD strengthens → EURUSD
-falls. The spread direction captures the macro regime that drove 2024 EURUSD trends.
