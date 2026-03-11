@@ -11,59 +11,7 @@ name: autoresearch
 version: "3.0"
 description: Autoresearch seed strategy — RSI + MACD momentum on EURUSD 1h
 
-indicators:
-  rsi_14:
-    type: rsi
-    period: 14
-
-  macd:
-    type: macd
-    fast_period: 12
-    slow_period: 26
-    signal_period: 9
-
-  atr_14:
-    type: atr
-    period: 14
-
-fuzzy_sets:
-  rsi_momentum:
-    indicator: rsi_14
-    oversold:   [0, 25, 40]
-    neutral:    [35, 50, 65]
-    overbought: [60, 75, 100]
-
-  macd_signal:
-    indicator: macd
-    output: histogram
-    negative: [-0.002, -0.001, 0]
-    neutral:   [-0.0005, 0, 0.0005]
-    positive:  [0, 0.001, 0.002]
-
-nn_inputs:
-  - fuzzy_set: rsi_momentum
-    timeframes: ["1h"]
-  - fuzzy_set: macd_signal
-    timeframes: ["1h"]
-
-model:
-  type: mlp
-  architecture:
-    hidden_layers: [64, 32]
-    dropout: 0.3
-
-decisions:
-  output_format: classification
-  thresholds:
-    buy:  0.6
-    sell: 0.6
-
-training:
-  epochs: 50
-  batch_size: 64
-  learning_rate: 0.001
-  optimizer: adam
-  loss_function: cross_entropy
+scope: universal
 
 training_data:
   symbols:
@@ -73,3 +21,74 @@ training_data:
     mode: single
     timeframe: "1h"
   history_required: 200
+
+indicators:
+  rsi_14:
+    type: RSI
+    period: 14
+    source: close
+
+  macd:
+    type: MACD
+    fast_period: 12
+    slow_period: 26
+    signal_period: 9
+    source: close
+
+  atr_14:
+    type: ATR
+    period: 14
+
+fuzzy_sets:
+  rsi_momentum:
+    indicator: rsi_14
+    oversold:
+      type: triangular
+      parameters: [0, 25, 40]
+    neutral:
+      type: triangular
+      parameters: [35, 50, 65]
+    overbought:
+      type: triangular
+      parameters: [60, 75, 100]
+
+  macd_signal:
+    indicator: macd.histogram
+    negative:
+      type: triangular
+      parameters: [-0.002, -0.001, 0]
+    neutral:
+      type: triangular
+      parameters: [-0.0005, 0, 0.0005]
+    positive:
+      type: triangular
+      parameters: [0, 0.001, 0.002]
+
+nn_inputs:
+  - fuzzy_set: rsi_momentum
+    timeframes: all
+  - fuzzy_set: macd_signal
+    timeframes: all
+
+model:
+  type: mlp
+  architecture:
+    hidden_layers: [64, 32]
+    activation: relu
+    dropout: 0.3
+
+decisions:
+  output_format: classification
+  thresholds:
+    buy:  0.6
+    sell: 0.6
+
+training:
+  labels:
+    source: zigzag
+    zigzag_threshold: 0.003
+  epochs: 50
+  batch_size: 64
+  learning_rate: 0.001
+  optimizer: adam
+  loss_function: cross_entropy
