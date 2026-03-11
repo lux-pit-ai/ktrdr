@@ -1,15 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 27
+# autoresearch — experiment 28
 #
-# Hypothesis: MFI (Money Flow Index) is RSI weighted by volume — it confirms
-# whether price moves are backed by volume. Volume-confirmed oversold/overbought
-# signals should be more reliable than pure price momentum (RSI). Pairs with
-# MACD histogram for momentum context. EURUSD 1h has real volume data.
+# Hypothesis: position_awareness=true adds one extra input (current position:
+# -1/0/+1) that lets the model learn ENTRY vs EXIT behaviors separately.
+# The model currently can't differentiate "should I enter long?" from
+# "should I hold my long?". Also testing 3-layer [128,64,32] for extra capacity
+# to learn position-conditional strategies.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp27 — MFI(14) replaces RSI(21), MACD histogram
+description: Autoresearch exp28 — position_awareness + 3-layer 128-64-32
 
 scope: universal
 
@@ -23,9 +24,9 @@ training_data:
   history_required: 200
 
 indicators:
-  mfi_14:
-    type: MFI
-    period: 14
+  rsi_21:
+    type: RSI
+    period: 21
     source: close
 
   macd:
@@ -36,17 +37,17 @@ indicators:
     source: close
 
 fuzzy_sets:
-  mfi_volume_momentum:
-    indicator: mfi_14
+  rsi_momentum:
+    indicator: rsi_21
     oversold:
       type: triangular
-      parameters: [0, 10, 30]
+      parameters: [0, 20, 35]
     neutral:
       type: triangular
-      parameters: [20, 50, 80]
+      parameters: [30, 50, 70]
     overbought:
       type: triangular
-      parameters: [70, 90, 100]
+      parameters: [65, 80, 100]
 
   macd_signal:
     indicator: macd.histogram
@@ -61,7 +62,7 @@ fuzzy_sets:
       parameters: [0, 0.001, 0.002]
 
 nn_inputs:
-  - fuzzy_set: mfi_volume_momentum
+  - fuzzy_set: rsi_momentum
     timeframes: all
   - fuzzy_set: macd_signal
     timeframes: all
@@ -69,7 +70,7 @@ nn_inputs:
 model:
   type: mlp
   architecture:
-    hidden_layers: [64, 32]
+    hidden_layers: [128, 64, 32]
     activation: relu
     dropout: 0.2
 
@@ -78,7 +79,7 @@ decisions:
   cost_model:
     round_trip_cost: 0.0002
     min_edge_multiplier: 1.5
-  position_awareness: false
+  position_awareness: true
 
 training:
   labels:
@@ -86,6 +87,6 @@ training:
     horizon: 20
   loss: huber
   huber_delta: 0.01
-  epochs: 60
+  epochs: 80
   batch_size: 64
   learning_rate: 0.001

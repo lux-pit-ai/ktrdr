@@ -27,3 +27,4 @@ a28e87de	0.165290	discard	Aroon.up replaces MACD — worse, MACD confirmed best 
 6f63a1c5	-0.323140	discard	MACD signal line replaces histogram — signal line not predictive as trend input
 9a15e48e	0.181025	discard	RSI(21) + MACD histogram + MACD signal (9 inputs) — 0.181 ceiling confirmed
 25f0a22a	-0.187557	discard	FisherTransform replaces RSI — worse, RSI's [0,100] range better suited
+exp27_commit	0.165290	discard	MFI(14) replaces RSI(21) — volume momentum weaker than RSI
