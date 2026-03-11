@@ -46,3 +46,5 @@ a22780ef	-0.038504	discard	Multi-timeframe 1h+4h RSI trend — worse (-0.038), t
 4a407b95	0.155582	discard	Architecture [64,64] equal-width — worse (0.156), [64,32] pyramid is better
 f75fad53	-0.604587	discard	Calibrated MACD histogram bounds to p5-p95 — much worse (-0.605)
 89f9ed24	0.181025	discard	[128,64] larger model — same 0.181, feature-limited not capacity-limited
+bb115d15	0.165290	discard	Baseline confirmatory run 1 — 0.165 (variance: 0.165-0.181 across seeds)
+bb115d15	0.167448	discard	Baseline confirmatory run 2 — 0.167 (confirms variance, 0.181 is best seed)
