@@ -37,3 +37,4 @@ b8b719f6	0.165290	discard	min_edge_multiplier 1.0 — more trades, worse results
 2c67a364	0.165290	discard	tanh activation — worse than relu
 ee1a9152	-0.070473	discard	slow MACD(48,104,36) weekly scale — worse than standard
 f4155525	0.181025	discard	extreme tight RSI bounds — same 0.181, ceiling confirmed in feature space
+7415ec29	0.165290	discard	no dropout (0.0) — worse, dropout=0.2 confirmed necessary
