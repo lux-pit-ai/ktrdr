@@ -54,10 +54,10 @@ fuzzy_sets:
 
   # MACD trend direction
   macd_bullish:
-    indicator: macd_12_26_9.line
+    indicator: macd_12_26_9.macd
     bullish: [-0.0005, 0, 0.0005]
   macd_bearish:
-    indicator: macd_12_26_9.line
+    indicator: macd_12_26_9.macd
     bearish: [-0.0005, 0, 0.0005]
 
   # MACD histogram momentum (acceleration)

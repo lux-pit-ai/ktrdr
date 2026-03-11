@@ -212,7 +212,7 @@ class BaseIndicator(ABC):
         Examples:
             RSI: []
             BollingerBands: ["upper", "middle", "lower"]
-            MACD: ["line", "signal", "histogram"]
+            MACD: ["macd", "signal", "histogram"]
         """
         return []
 
@@ -229,7 +229,7 @@ class BaseIndicator(ABC):
         Examples:
             RSI.get_primary_output() -> None
             BollingerBands.get_primary_output() -> "upper"
-            MACD.get_primary_output() -> "line"
+            MACD.get_primary_output() -> "macd"
         """
         outputs = cls.get_output_names()
         return outputs[0] if outputs else None

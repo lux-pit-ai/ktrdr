@@ -247,6 +247,6 @@ class TestComputeStillWorks:
         assert "rsi_14" in result.columns
 
         # V3: Verify MACD semantic columns exist (engine-prefixed)
-        assert "macd_std.line" in result.columns
+        assert "macd_std.macd" in result.columns
         assert "macd_std.signal" in result.columns
         assert "macd_std.histogram" in result.columns

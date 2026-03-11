@@ -63,7 +63,7 @@ class TestGetPrimaryOutputStillWorks:
 
     def test_macd_primary_output(self):
         """MACD.get_primary_output() returns correct value."""
-        assert MACDIndicator.get_primary_output() == "line"
+        assert MACDIndicator.get_primary_output() == "macd"
 
     def test_rvi_primary_output(self):
         """RVI.get_primary_output() returns correct value."""

@@ -131,7 +131,7 @@ class TestMultiTimeframePrefixing:
         result = engine.apply_multi_timeframe(multi_data)
 
         # MACD produces multiple columns - all should be prefixed
-        # v3 format: macd_std.line, macd_std.signal, macd_std.histogram
+        # v3 format: macd_std.macd, macd_std.signal, macd_std.histogram
         macd_cols = [c for c in result["1h"].columns if "macd" in c.lower()]
 
         for col in macd_cols:

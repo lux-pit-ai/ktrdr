@@ -44,12 +44,12 @@ class TestMACDInterface:
     """Test MACD get_output_names() interface."""
 
     def test_get_output_names(self):
-        """MACD should return ['line', 'signal', 'histogram']."""
-        assert MACDIndicator.get_output_names() == ["line", "signal", "histogram"]
+        """MACD should return ['macd', 'signal', 'histogram']."""
+        assert MACDIndicator.get_output_names() == ["macd", "signal", "histogram"]
 
     def test_get_primary_output(self):
-        """MACD primary output should be 'line'."""
-        assert MACDIndicator.get_primary_output() == "line"
+        """MACD primary output should be 'macd'."""
+        assert MACDIndicator.get_primary_output() == "macd"
 
     def test_is_multi_output(self):
         """MACD should be multi-output."""

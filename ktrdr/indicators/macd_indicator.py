@@ -81,7 +81,7 @@ class MACDIndicator(BaseIndicator):
     @classmethod
     def get_output_names(cls) -> list[str]:
         """Return semantic output names for MACD."""
-        return ["line", "signal", "histogram"]
+        return ["macd", "signal", "histogram"]
 
     def compute(self, data: pd.DataFrame) -> pd.DataFrame:
         """
@@ -143,7 +143,7 @@ class MACDIndicator(BaseIndicator):
 
         # M3b: Return semantic column names only (engine handles prefixing)
         result_df = pd.DataFrame(
-            {"line": macd_line, "signal": signal_line, "histogram": histogram},
+            {"macd": macd_line, "signal": signal_line, "histogram": histogram},
             index=data.index,
         )
 

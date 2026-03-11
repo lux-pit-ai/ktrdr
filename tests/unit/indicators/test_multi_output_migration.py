@@ -186,7 +186,7 @@ class TestMACDMigration:
         assert isinstance(result, pd.DataFrame), "Multi-output should return DataFrame"
 
         # Column names should match get_output_names() exactly
-        expected_columns = {"line", "signal", "histogram"}
+        expected_columns = {"macd", "signal", "histogram"}
         actual_columns = set(result.columns)
 
         assert (
@@ -230,7 +230,7 @@ class TestMACDMigration:
 
         # Should have prefixed columns
         expected_columns = {
-            f"{indicator_id}.line",
+            f"{indicator_id}.macd",
             f"{indicator_id}.signal",
             f"{indicator_id}.histogram",
             indicator_id,  # Alias for primary output

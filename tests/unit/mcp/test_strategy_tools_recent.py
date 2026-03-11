@@ -90,7 +90,7 @@ indicators:
 
 fuzzy_sets:
   macd_signal:
-    indicator: macd_12_26_9.line
+    indicator: macd_12_26_9.macd
     bullish:
       type: triangular
       parameters: [-0.5, 0, 0.5]
