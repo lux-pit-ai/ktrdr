@@ -25,3 +25,4 @@ a28e87de	0.165290	discard	Aroon.up replaces MACD — worse, MACD confirmed best 
 [exp23]	-0.273469	discard	RSI(30) — much worse, RSI(21) is confirmed optimal period
 
 6f63a1c5	-0.323140	discard	MACD signal line replaces histogram — signal line not predictive as trend input
+9a15e48e	0.181025	discard	RSI(21) + MACD histogram + MACD signal (9 inputs) — 0.181 ceiling confirmed

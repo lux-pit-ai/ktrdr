@@ -1,16 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 25
+# autoresearch — experiment 26
 #
-# Hypothesis: MACD has two complementary outputs — histogram (momentum,
-# divergence) and signal line (trend direction). Using both together with RSI
-# gives the model 9 inputs vs 6: it can learn when histogram and signal
-# AGREE (strong signal) vs DIVERGE (weak/reversing trend). Tests whether
-# feature combination captures regime transitions.
+# Hypothesis: Fisher Transform converts price range to Gaussian distribution,
+# making extreme values sharper turning point signals than RSI. Values > +2
+# or < -2 indicate highly probable reversal. Replacing RSI with Fisher to test
+# if its statistical properties (Gaussian tails vs bounded RSI) provide
+# better signal quality for 20-bar forward return prediction.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp25 — RSI(21) + MACD histogram + MACD signal (9 inputs)
+description: Autoresearch exp26 — FisherTransform replaces RSI + MACD histogram
 
 scope: universal
 
@@ -24,9 +24,9 @@ training_data:
   history_required: 200
 
 indicators:
-  rsi_21:
-    type: RSI
-    period: 21
+  fisher:
+    type: FisherTransform
+    period: 10
     source: close
 
   macd:
@@ -37,19 +37,25 @@ indicators:
     source: close
 
 fuzzy_sets:
-  rsi_momentum:
-    indicator: rsi_21
-    oversold:
+  fisher_momentum:
+    indicator: fisher.fisher
+    extreme_low:
       type: triangular
-      parameters: [0, 20, 35]
+      parameters: [-4.0, -2.5, -1.0]
+    low:
+      type: triangular
+      parameters: [-2.0, -1.0, 0]
     neutral:
       type: triangular
-      parameters: [30, 50, 70]
-    overbought:
+      parameters: [-0.5, 0, 0.5]
+    high:
       type: triangular
-      parameters: [65, 80, 100]
+      parameters: [0, 1.0, 2.0]
+    extreme_high:
+      type: triangular
+      parameters: [1.0, 2.5, 4.0]
 
-  macd_histogram:
+  macd_signal:
     indicator: macd.histogram
     negative:
       type: triangular
@@ -61,24 +67,10 @@ fuzzy_sets:
       type: triangular
       parameters: [0, 0.001, 0.002]
 
-  macd_signal_trend:
-    indicator: macd.signal
-    bearish:
-      type: triangular
-      parameters: [-0.003, -0.0015, 0]
-    neutral:
-      type: triangular
-      parameters: [-0.001, 0, 0.001]
-    bullish:
-      type: triangular
-      parameters: [0, 0.0015, 0.003]
-
 nn_inputs:
-  - fuzzy_set: rsi_momentum
+  - fuzzy_set: fisher_momentum
     timeframes: all
-  - fuzzy_set: macd_histogram
-    timeframes: all
-  - fuzzy_set: macd_signal_trend
+  - fuzzy_set: macd_signal
     timeframes: all
 
 model:
