@@ -41,3 +41,4 @@ f4155525	0.181025	discard	extreme tight RSI bounds — same 0.181, ceiling confi
 ff515369	-0.399447	discard	MACD line replacing histogram — much worse, histogram better
 2e50083e	0.181025	discard	RSI + MACD line + histogram combined — same 0.181, line adds no info
 da4e1430	-0.900836	discard	BollingerBandWidth volatility regime — major degradation (-0.900)
+9a23a4d5	-0.414632	discard	4-class RSI without neutral — worse (-0.414), neutral class needed
