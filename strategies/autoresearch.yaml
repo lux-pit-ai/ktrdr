@@ -1,16 +1,18 @@
 # =============================================================================
-# autoresearch — experiment 37
+# autoresearch — CURRENT BEST (val_sharpe = 0.181025)
 #
-# Hypothesis: dropout=0.2 was set as a regularization default. With 28k+ training
-# bars and only 6 inputs, the network might not need regularization — it has
-# enough data diversity. Removing dropout entirely lets the model fit the
-# training data more precisely, potentially learning subtle patterns that
-# dropout noise prevents. Testing dropout=0.0 on the confirmed best config.
+# Session mar11 — 37 experiments run. This is the confirmed optimum for
+# pure technical indicators on EURUSD 1h.
+#
+# NEXT STEPS (when unblocked):
+# 1. macd.macd experiment — needs GPU host service restart with MACD line fix
+# 2. FRED rate spread experiment — needs M6 deployment to prod
+#    See autoresearch/program.md for FRED strategy template
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp37 — no dropout (0.0), test underfitting hypothesis
+description: Best config — RSI(21) + MACD histogram, 0.181 val_sharpe
 
 scope: universal
 
@@ -72,7 +74,7 @@ model:
   architecture:
     hidden_layers: [64, 32]
     activation: relu
-    dropout: 0.0
+    dropout: 0.2
 
 decisions:
   output_format: regression
