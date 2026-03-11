@@ -1,14 +1,14 @@
 # =============================================================================
-# autoresearch — experiment 1
+# autoresearch — experiment 2
 #
-# Hypothesis: zigzag labels at 0.3% are too noisy for EURUSD 1h.
-# Forward return at 20-bar horizon gives cleaner targets.
-# Regression output naturally expresses uncertainty (near-zero = hold).
+# Hypothesis: RSI(14) captures noise at 1h. RSI(21) smoother — identifies
+# more reliable extremes. Tightened fuzzy boundaries = more selective signals.
+# Keeping forward_return + regression from exp1.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp1 — RSI + MACD regression with forward returns
+description: Autoresearch exp2 — RSI(21) with tighter fuzzy bounds
 
 scope: universal
 
@@ -22,9 +22,9 @@ training_data:
   history_required: 200
 
 indicators:
-  rsi_14:
+  rsi_21:
     type: RSI
-    period: 14
+    period: 21
     source: close
 
   macd:
@@ -36,16 +36,16 @@ indicators:
 
 fuzzy_sets:
   rsi_momentum:
-    indicator: rsi_14
+    indicator: rsi_21
     oversold:
       type: triangular
-      parameters: [0, 25, 40]
+      parameters: [0, 20, 35]
     neutral:
       type: triangular
-      parameters: [35, 50, 65]
+      parameters: [30, 50, 70]
     overbought:
       type: triangular
-      parameters: [60, 75, 100]
+      parameters: [65, 80, 100]
 
   macd_signal:
     indicator: macd.histogram
