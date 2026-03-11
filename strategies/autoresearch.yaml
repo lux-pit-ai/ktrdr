@@ -1,15 +1,16 @@
 # =============================================================================
-# autoresearch — experiment 24 (revised)
+# autoresearch — experiment 25
 #
-# Hypothesis: The MACD signal line (9-period EMA of MACD line) as a trend
-# direction indicator, alongside RSI momentum. Signal line crosses zero =
-# sustained trend (smoother, less noise than histogram). MACD.signal is
-# available in current prod — histogram replaced.
+# Hypothesis: MACD has two complementary outputs — histogram (momentum,
+# divergence) and signal line (trend direction). Using both together with RSI
+# gives the model 9 inputs vs 6: it can learn when histogram and signal
+# AGREE (strong signal) vs DIVERGE (weak/reversing trend). Tests whether
+# feature combination captures regime transitions.
 # =============================================================================
 
 name: autoresearch
 version: "3.0"
-description: Autoresearch exp24 — MACD signal line (trend) replaces histogram
+description: Autoresearch exp25 — RSI(21) + MACD histogram + MACD signal (9 inputs)
 
 scope: universal
 
@@ -48,7 +49,19 @@ fuzzy_sets:
       type: triangular
       parameters: [65, 80, 100]
 
-  macd_trend:
+  macd_histogram:
+    indicator: macd.histogram
+    negative:
+      type: triangular
+      parameters: [-0.002, -0.001, 0]
+    neutral:
+      type: triangular
+      parameters: [-0.0005, 0, 0.0005]
+    positive:
+      type: triangular
+      parameters: [0, 0.001, 0.002]
+
+  macd_signal_trend:
     indicator: macd.signal
     bearish:
       type: triangular
@@ -63,7 +76,9 @@ fuzzy_sets:
 nn_inputs:
   - fuzzy_set: rsi_momentum
     timeframes: all
-  - fuzzy_set: macd_trend
+  - fuzzy_set: macd_histogram
+    timeframes: all
+  - fuzzy_set: macd_signal_trend
     timeframes: all
 
 model:

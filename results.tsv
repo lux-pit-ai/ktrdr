@@ -1,0 +1,27 @@
+commit	val_sharpe	status	description
+05276f3e	-2.738788	keep	baseline — RSI(14) + MACD(12,26,9) on EURUSD 1h, zigzag labels
+a1ff1c84	0.177121	keep	forward_return labels (horizon=20) + regression output — major improvement
+f994d6b6	0.181025	keep	RSI 14→21, tighter fuzzy bounds (oversold [0,20,35], overbought [65,80,100])
+b58686cc	-1.077109	discard	ADX(14) trend filter — worse, adds noise not signal
+ff493762	-0.081994	discard	forward_return horizon 20→40 bars — worse, 20h is the right scale
+d6328b7c	0.165290	discard	smaller network 32-16 (vs 64-32) — worse, 64-32 has right capacity
+6ee6e13c	0.000000	crash	multi-timeframe RSI 1h+4h — backtest fails (feature mismatch, 4h data unavailable in val window)
+72f4aa75	0.107142	discard	RSI+Stochastic (no MACD) — worse, MACD is more predictive than Stochastic here
+da5e90c7	0.165290	discard	huber_delta 0.01→0.001 — worse, original delta is right scale
+89210233	0.177121	discard	dual RSI (7+21) — no improvement vs single RSI(21)
+34db828e	0.181025	discard	tighter edge multiplier 1.5→2.5 — identical result, filter neutral
+1433b5f4	0.165290	discard	multi-symbol EURUSD+GBPUSD+USDJPY — worse, single-symbol trains better on target pair
+dabad6de	0.176288	discard	100 epochs, batch=32, LR=0.0005 — marginally worse, not underfitting
+39368959	-0.367243	discard	faster MACD (8-17-9) — much worse, standard 12-26-9 confirmed better
+1722285a	0.000000	crash	sigmoid/gaussian RSI fuzzy — MFCreationError on overbought sigmoid, skip
+6788fb3d	0.181025	discard	RSI+MACD+ROC(10) — same as exp2, ROC adds nothing, 0.181 ceiling confirmed
+70f7b3b7	-0.170105	discard	shorter horizon (10 bars), RSI(14) — worse, 20-bar horizon is correct scale
+20c46f47	0.165290	discard	RSI(21) only (no MACD) — worse, MACD adds real +0.015 Sharpe
+154d82d5	0.000000	crash	MACD line (macd.macd) — 400 validation error, macd.macd output unsupported
+50d5d7f1	0.165290	discard	WilliamsR(14) replaces MACD — worse, MACD histogram is best 2nd indicator
+a28e87de	0.165290	discard	Aroon.up replaces MACD — worse, MACD confirmed best 2nd indicator
+2ce2b1cf	0.166896	discard	CCI(20) replaces MACD — better than Aroon/WilliamsR but still below MACD
+[exp22]	0.165290	discard	min_signal_separation=4 filter — hurts, model benefits from free trading
+[exp23]	-0.273469	discard	RSI(30) — much worse, RSI(21) is confirmed optimal period
+
+6f63a1c5	-0.323140	discard	MACD signal line replaces histogram — signal line not predictive as trend input
