@@ -50,14 +50,19 @@ You are an autonomous trading strategy researcher. Your job is to improve `strat
 ## Running an experiment
 
 ```bash
-# From the ktrdr root directory
-python autoresearch/harness.py > run.log 2>&1
+# Must set KTRDR_API_URL and UV_CACHE_DIR (when running in container)
+UV_CACHE_DIR=/tmp/uv-cache-autoresearch KTRDR_API_URL=http://host.docker.internal:8000 uv run python autoresearch/harness.py
 
 # Check result
 grep "^val_sharpe:" run.log
 ```
 
-The harness handles training + backtesting. Typical experiment: 5-15 minutes.
+The harness handles training + backtesting. Typical experiment: ~30 seconds (with GPU host service).
+
+**IMPORTANT: After modifying strategies/autoresearch.yaml, ALWAYS deploy to backend container:**
+```bash
+docker cp strategies/autoresearch.yaml ktrdr-prod-backend-1:/app/strategies/autoresearch.yaml
+```
 
 If a run exceeds 30 minutes, kill it (`Ctrl+C`) and treat as crash.
 
@@ -74,15 +79,11 @@ commit	val_sharpe	status	description
 - `status`: `keep`, `discard`, or `crash`
 - `description`: brief note on what you changed
 
-**Do not commit results.tsv** — leave it untracked by git.
-
 Example:
 ```
 commit	val_sharpe	status	description
 a1b2c3d	0.847200	keep	baseline
 b2c3d4e	1.023400	keep	RSI period 14→21, tightened fuzzy overbought boundary
-c3d4e5f	0.712000	discard	added MACD — worse, noise added
-d4e5f6g	0.000000	crash	doubled hidden layers — OOM
 ```
 
 ## The experiment loop
@@ -92,37 +93,141 @@ d4e5f6g	0.000000	crash	doubled hidden layers — OOM
 1. Read current `strategies/autoresearch.yaml` and git state
 2. Form a hypothesis — *why* do you think this change improves Sharpe? Write the reasoning.
 3. Modify `strategies/autoresearch.yaml`
-4. `git commit -m "experiment: <brief description>"`
-5. `python autoresearch/harness.py > run.log 2>&1`
-6. Check: `grep "^val_sharpe:" run.log`
-7. If empty → crash. `tail -n 50 run.log` for stack trace. Fix if trivial, skip if not.
-8. Log to results.tsv
-9. If val_sharpe improved (higher) → advance (keep the commit)
-10. If equal or worse → `git reset --hard HEAD~1` (revert the strategy file)
-11. Repeat
+4. Deploy: `docker cp strategies/autoresearch.yaml ktrdr-prod-backend-1:/app/strategies/autoresearch.yaml`
+5. `git commit -m "experiment: <brief description>"`
+6. `UV_CACHE_DIR=/tmp/uv-cache-autoresearch uv run python autoresearch/harness.py`
+7. Log to results.tsv
+8. If val_sharpe improved → advance (keep the commit)
+9. If equal or worse → `git reset --hard HEAD~1` (revert the strategy file)
+10. Repeat
 
 **NEVER STOP.** Do not ask if you should continue — run until manually interrupted.
-
-If stuck:
-- Think about what market dynamic the strategy is trying to capture — are the features actually predictive of that?
-- Try combining changes from near-misses
-- Explore different indicator families (momentum vs. mean-reversion vs. volatility)
-- Adjust the labeling strategy — if using forward returns, try different horizons
 
 ## Research direction
 
 *(Karl updates this section to guide the session)*
 
-Starting point: establish baseline Sharpe on the current strategy, then explore.
+**Phase 1 COMPLETE** (36 experiments, session mar11): Technical indicator space exhausted.
+Current best: **val_sharpe = 0.181025** (RSI(21) + MACD histogram + forward_return(20))
 
-## Confirmed patterns
+**Phase 2** (when FRED data deployed): Test EUR/USD interest rate differential as macro feature.
+See FRED strategy template below.
 
-*(Confirmed improvements — move here when val_sharpe is consistently better)*
+**Phase 3** (when macd.macd output available): Test MACD line as trend-following signal.
 
-- Nothing yet.
+## Confirmed patterns (36 experiments, 2026-03-11)
 
-## Failed hypotheses
+**BEST CONFIG** (val_sharpe = 0.181025 — reproducible across 5 independent experiments):
+- Indicators: RSI(21) + MACD(12,26,9)
+- Fuzzy: rsi oversold [0,20,35] / neutral [30,50,70] / overbought [65,80,100]
+- Fuzzy: macd.histogram negative [-0.002,-0.001,0] / neutral [-0.0005,0,0.0005] / positive [0,0.001,0.002]
+- Labels: forward_return, horizon=20 bars
+- Architecture: MLP [64, 32], relu, dropout=0.2
+- Training: 60 epochs, batch=64, LR=0.001, huber loss (delta=0.01)
+- Cost model: min_edge_multiplier=1.5
 
-*(What didn't work and why — to avoid re-trying)*
+**CONFIRMED FUNDAMENTALS:**
+- forward_return + regression is FAR better than zigzag classification (0.177 vs -2.74)
+- RSI period 21 is optimal (14 worse, 30 much worse)
+- MACD(12,26,9) is optimal (faster/slower both worse)
+- Horizon 20 bars optimal (10 and 40 worse)
+- [64,32] architecture at right capacity (smaller worse, deeper worse)
+- huber_delta=0.01 is right scale (0.001 worse)
+- min_edge_multiplier=1.5 optimal (1.0 and 2.5 not better)
+- ReLU activation better than tanh
 
-- Nothing yet.
+## Failed hypotheses (do not retry)
+
+**Indicators that don't help:**
+- ADX(14) trend filter — adds noise
+- Stochastic(14,3) — worse than MACD
+- WilliamsR(14) — worse than MACD
+- CCI(20) — slightly better than WilliamsR but below MACD
+- Aroon.up — worse than MACD
+- ROC(10) — adds nothing to RSI+MACD
+- MFI(14) — volume-weighted RSI, 0.165 vs 0.181
+- FisherTransform(10) — worse
+- DistanceFromMA(20) — redundant with RSI, noisy
+- SuperTrend direction — binary regime signal, no improvement
+- RVI(14) — vigor index, no improvement
+- MACD signal line — 0.165 standalone, -0.323 replacing histogram
+
+**Architecture changes that don't help:**
+- Smaller [32,16] — underfitting
+- Larger/deeper [128,64,32] — noise
+- tanh activation — worse than relu
+- position_awareness — adds complexity, no benefit
+
+**Training changes that don't help:**
+- MSE loss — identical to huber
+- Different horizons (10, 30, 40) — all worse
+- More epochs (100) with lower LR — not underfitting
+- Larger/smaller batch sizes — irrelevant
+
+**Fuzzy parameter variations:**
+- Wider/tighter RSI bounds — model finds same optimum regardless
+- Slower MACD(48,104,36) — worse
+- Multi-symbol training — worse than single-symbol
+- Very tight bounds (oversold<15, overbought>85) — same 0.181
+
+**What crashed:**
+- Multi-timeframe RSI 1h+4h — backtest fails (4h data unavailable in val window)
+- sigmoid/gaussian RSI fuzzy — MFCreationError
+- macd.macd (MACD line) — GPU host service has old code; use macd.histogram
+
+## Known system limitations (for ktrdr improvements backlog)
+
+1. **macd.macd unavailable** — GPU host service uses old code with `get_output_names()` returning
+   `["line", "signal", "histogram"]`. Fix committed in `feature/macd-multi-output` branch.
+   **Blocked on**: Karl restarting training host service OR deploying macd fix.
+
+2. **FRED macro data unavailable** — M6 PR #351 merged but not deployed to prod.
+   **Next experiment when deployed**: EUR/USD interest rate differential as macro feature.
+   FRED series to try: DGS2 (US 2yr), IRLTLT01DEM156N (German 10yr)
+   Strategy template: add context_data section with interest rate spread as additional feature.
+
+3. **Multi-timeframe backtest fails** — 4h EURUSD data not available in validation window.
+   Backtest crashes with "feature mismatch" when 4h timeframe features trained but not available.
+
+4. **Sigmoid MF docs unclear** — MFCreationError on sigmoid parameters. Need documentation.
+
+5. **BBANDS percent_b unavailable** — BollingerBands only exposes upper/middle/lower (absolute
+   prices). A percent_b output (normalized [0,1] position) would be very useful.
+
+## FRED strategy template (ready when M6 deployed)
+
+```yaml
+# Macro-enhanced autoresearch strategy
+# Requires FRED data integration (M6)
+
+indicators:
+  rsi_21:
+    type: RSI
+    period: 21
+    source: close
+  macd:
+    type: MACD
+    fast_period: 12
+    slow_period: 26
+    signal_period: 9
+  # Macro: US-Germany rate differential
+  us_rate_spread:
+    type: RSI  # or another indicator
+    data_source: fred
+    # DGS2 - IRLTLT01DEM156N spread
+
+context_data:
+  fred:
+    series:
+      - id: DGS2
+        description: US 2-year Treasury yield
+      - id: IRLTLT01DEM156N
+        description: Germany long-term interest rate
+    spread:
+      name: us_eu_rate_spread
+      series_a: DGS2
+      series_b: IRLTLT01DEM156N
+```
+
+**Hypothesis**: When US yields rise vs German yields (positive spread), USD strengthens → EURUSD
+falls. The spread direction captures the macro regime that drove 2024 EURUSD trends.
